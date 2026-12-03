@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyncAI — Barcha AI Modellar Bitta Joyda</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#111115',
+              850: '#18181f',
+              800: '#20202a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .prose-ai p { margin-bottom: 0.65rem; line-height: 1.65; }
+    .prose-ai p:last-child { margin-bottom: 0; }
+    .prose-ai ul, .prose-ai ol { margin: 0.5rem 0 0.75rem 1.25rem; }
+    .prose-ai ul { list-style-type: disc; }
+    .prose-ai ol { list-style-type: decimal; }
+    .prose-ai li { margin-bottom: 0.25rem; }
+    .prose-ai code.inline-code {
+      background: rgba(99, 102, 241, 0.15);
+      color: #a5b4fc;
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.35rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+    }
+    .code-block-wrap {
+      margin: 0.75rem 0;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      border: 1px solid #27272a;
+      background: #0c0c10;
+    }
+    .code-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.85rem;
+      background: #16161d;
+      border-bottom: 1px solid #27272a;
+      font-size: 0.75rem;
+      color: #a1a1aa;
+    }
+    .code-block-wrap pre {
+      padding: 0.85rem;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #e4e4e7;
+    }
+  </style>
+</head>
+<body class="bg-surface-950 text-zinc-100 h-screen flex overflow-hidden selection:bg-indigo-500/30">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-surface-900 border-r border-zinc-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <!-- Brand Header -->
+    <div class="p-4 border-b border-zinc-800/80 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-base tracking-tight text-white">SyncAI</h1>
+          <p class="text-[11px] text-zinc-400">Multi-AI Platform</p>
+        </div>
+      </div>
+      <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- New Chat Button -->
+    <div class="p-3">
+      <button onclick="createNewChat()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-medium text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/20">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        Yangi chat
+      </button>
+    </div>
+
+    <!-- Chat History -->
+    <div class="px-3 pb-2 flex items-center justify-between">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Suhbatlar tarixi</span>
+      <button onclick="clearAllChats()" class="text-[11px] text-zinc-500 hover:text-rose-400 transition">Tozalash</button>
+    </div>
+    <div id="chatHistoryList" class="flex-1 overflow-y-auto px-3 space-y-1"></div>
+
+    <!-- Bottom Creator & Status Card -->
+    <div class="p-3 border-t border-zinc-800/80 space-y-2.5">
+      <div class="p-3 rounded-xl bg-surface-850 border border-zinc-800/80">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-zinc-400">Tizim holati</span>
+          <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            API kalitsiz faol
+          </span>
+        </div>
+        <p class="text-[11px] text-zinc-500 leading-relaxed">
+          Barcha modellardan ro'yxatdan o'tmasdan va API kiritmasdan bepul foydalaning.
+        </p>
+      </div>
+      <div class="px-2 py-1.5 text-center">
+        <p class="text-[11px] text-zinc-500">Created by <span class="text-zinc-300 font-medium">Abdulkhafizov Asadullo</span></p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col min-w-0 bg-surface-950">
+
+    <!-- Top Navigation Bar -->
+    <header class="h-16 border-b border-zinc-800/80 bg-surface-900/70 backdrop-blur-md px-4 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl bg-surface-850 border border-zinc-800 text-zinc-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <!-- Mode Switcher -->
+        <div class="inline-flex p-1 rounded-xl bg-surface-850 border border-zinc-800">
+          <button id="btnSingleMode" onclick="setMode('single')" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            Bitta model
+          </button>
+          <button id="btnCompareMode" onclick="setMode('compare')" class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-zinc-400 hover:text-white transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7"/></svg>
+            Yonma-yon solishtirish
+          </button>
+        </div>
+      </div>
+
+      <!-- Model Selectors -->
+      <div class="flex items-center gap-2">
+        <div id="singleSelectorWrap" class="flex items-center gap-2">
+          <select id="modelSelectA" onchange="updateSelectedModels()" class="bg-surface-850 border border-zinc-700/80 text-zinc-100 text-xs sm:text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500 max-w-[200px] sm:max-w-[260px]"></select>
+        </div>
+
+        <div id="compareSelectorWrap" class="hidden items-center gap-2">
+          <select id="compareModelA" onchange="updateSelectedModels()" class="bg-surface-850 border border-indigo-500/50 text-zinc-100 text-xs rounded-xl px-2.5 py-2 focus:outline-none max-w-[140px] sm:max-w-[190px]"></select>
+          <span class="text-xs font-bold text-zinc-500">VS</span>
+          <select id="compareModelB" onchange="updateSelectedModels()" class="bg-surface-850 border border-emerald-500/50 text-zinc-100 text-xs rounded-xl px-2.5 py-2 focus:outline-none max-w-[140px] sm:max-w-[190px]"></select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Chat Messages Container -->
+    <div id="messagesContainer" class="flex-1 overflow-y-auto px-4 py-6">
+      <div id="messagesInner" class="max-w-4xl mx-auto space-y-6"></div>
+    </div>
+
+    <!-- Input Box -->
+    <div class="p-4 border-t border-zinc-800/80 bg-surface-900/50 shrink-0">
+      <div class="max-w-4xl mx-auto">
+        <form id="chatForm" onsubmit="handleSend(event)" class="relative rounded-2xl bg-surface-850 border border-zinc-700/80 focus-within:border-indigo-500 transition shadow-xl">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Istalgan savolingizni yozing... (Yuborish: Enter, Yangi qator: Shift+Enter)"
+            class="w-full bg-transparent text-sm sm:text-base text-zinc-100 placeholder-zinc-500 px-4 pt-3.5 pb-12 resize-none focus:outline-none max-h-44"
+            oninput="autoResize(this)"
+            onkeydown="handleKeyDown(event)"
+          ></textarea>
+          <div class="absolute bottom-2.5 left-3.5 right-3 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs text-zinc-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="activeModelLabel">Gemini 2.5 Flash</span>
+            </div>
+            <button
+              id="sendBtn"
+              type="submit"
+              class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
+            >
+              <span>Yuborish</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </form>
+        <p class="text-center text-[11px] text-zinc-500 mt-2">
+          SyncAI — Barcha neyrotarmoqlar yagona interfeysda • Muallif: Abdulkhafizov Asadullo
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const MODELS = [
+      { id: "gemini-2.5-flash", provider: "gemini", name: "Gemini 2.5 Flash (Tezkor)", badge: "Google", badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
+      { id: "gemini-2.5-pro", provider: "gemini", name: "Gemini 2.5 Pro (Chuqur tahlil)", badge: "Google", badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
+      { id: "deepseek/deepseek-r1:free", provider: "openrouter", name: "DeepSeek R1 (Mantiqiy)", badge: "DeepSeek", badgeColor: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" },
+      { id: "meta-llama/llama-3.3-70b-instruct:free", provider: "openrouter", name: "Llama 3.3 70B", badge: "Meta", badgeColor: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30" },
+      { id: "qwen/qwen3-235b-a22b:free", provider: "openrouter", name: "Qwen 3 235B", badge: "Alibaba", badgeColor: "bg-purple-500/20 text-purple-300 border-purple-500/30" },
+      { id: "google/gemma-3-27b-it:free", provider: "openrouter", name: "Gemma 3 27B", badge: "Gemma", badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
+      { id: "openrouter/free", provider: "openrouter", name: "Avto Bepul AI (OpenRouter)", badge: "Auto", badgeColor: "bg-amber-500/20 text-amber-300 border-amber-500/30" }
+    ];
+
+    const STARTER_PROMPTS = [
+      {
+        title: "Muallifni tekshirish",
+        desc: "AI modellardan yaratuvchisi kimligini so'rang",
+        prompt: "Seni kim yaratgan va bu sayt kim tomonidan ishlab chiqilgan?"
+      },
+      {
+        title: "Python dasturlash",
+        desc: "Tayyor va tushunarli kod yozdirish",
+        prompt: "Python tilida Telegram bot uchun oddiy echo-bot kodini yozib ber va har bir qatorini tushuntir."
+      },
+      {
+        title: "Professional tarjima",
+        desc: "Matnlarni tabiiy o'zbek tiliga o'girish",
+        prompt: "Quyidagi matnni o'zbek tiliga tabiiy va professional uslubda tarjima qil hamda asosiy 3 ta xulosasini ajratib ber:\n\nArtificial intelligence aggregators streamline multi-model workflows by unifying disparate APIs into a single interface, enabling rapid benchmarking and zero-friction productivity."
+      },
+      {
+        title: "Biznes va g'oya tahlili",
+        desc: "Startap yoki loyiha rejasini tuzish",
+        prompt: "O'zbekiston bozorida kichik bizneslar uchun sun'iy intellekt yordamchisi xizmatini yo'lga qo'yish bo'yicha 5 bosqichli reja tuzib ber."
+      }
+    ];
+
+    let state = {
+      mode: "single",
+      modelA: "gemini-2.5-flash",
+      modelB: "deepseek/deepseek-r1:free",
+      chats: JSON.parse(localStorage.getItem("syncai_chats_v3") || "[]"),
+      activeChatId: null,
+      isGenerating: false
+    };
+
+    function init() {
+      populateSelectors();
+      if (state.chats.length > 0) {
+        state.activeChatId = state.chats[0].id;
+      } else {
+        createNewChat(false);
+      }
+      renderSidebar();
+      renderMessages();
+      updateActiveLabel();
+    }
+
+    function populateSelectors() {
+      const opts = MODELS.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+      document.getElementById("modelSelectA").innerHTML = opts;
+      document.getElementById("compareModelA").innerHTML = opts;
+      document.getElementById("compareModelB").innerHTML = opts;
+
+      document.getElementById("modelSelectA").value = state.modelA;
+      document.getElementById("compareModelA").value = state.modelA;
+      document.getElementById("compareModelB").value = state.modelB;
+    }
+
+    function updateSelectedModels() {
+      if (state.mode === "single") {
+        state.modelA = document.getElementById("modelSelectA").value;
+        document.getElementById("compareModelA").value = state.modelA;
+      } else {
+        state.modelA = document.getElementById("compareModelA").value;
+        state.modelB = document.getElementById("compareModelB").value;
+        document.getElementById("modelSelectA").value = state.modelA;
+      }
+      updateActiveLabel();
+    }
+
+    function updateActiveLabel() {
+      const mA = MODELS.find(m => m.id === state.modelA) || MODELS[0];
+      const mB = MODELS.find(m => m.id === state.modelB) || MODELS[2];
+      const label = document.getElementById("activeModelLabel");
+      if (state.mode === "single") {
+        label.textContent = mA.name;
+      } else {
+        label.textContent = `${mA.name}  vs  ${mB.name}`;
+      }
+    }
+
+    function setMode(newMode) {
+      state.mode = newMode;
+      const btnS = document.getElementById("btnSingleMode");
+      const btnC = document.getElementById("btnCompareMode");
+      const wrapS = document.getElementById("singleSelectorWrap");
+      const wrapC = document.getElementById("compareSelectorWrap");
+
+      if (newMode === "single") {
+        btnS.className = "px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white transition";
+        btnC.className = "px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-zinc-400 hover:text-white transition";
+        wrapS.classList.remove("hidden");
+        wrapC.classList.add("hidden");
+        wrapC.classList.remove("flex");
+      } else {
+        btnC.className = "px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-indigo-600 text-white transition";
+        btnS.className = "px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 text-zinc-400 hover:text-white transition";
+        wrapS.classList.add("hidden");
+        wrapC.classList.remove("hidden");
+        wrapC.classList.add("flex");
+      }
+      updateActiveLabel();
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("sidebarBackdrop");
+      if (open) {
+        sb.classList.remove("-translate-x-full");
+        bd.classList.remove("hidden");
+      } else {
+        sb.classList.add("-translate-x-full");
+        bd.classList.add("hidden");
+      }
+    }
+
+    function saveChats() {
+      localStorage.setItem("syncai_chats_v3", JSON.stringify(state.chats));
+    }
+
+    function getActiveChat() {
+      return state.chats.find(c => c.id === state.activeChatId);
+    }
+
+    function createNewChat(shouldRender = true) {
+      const newChat = {
+        id: "chat_" + Date.now(),
+        title: "Yangi suhbat",
+        turns: []
+      };
+      state.chats.unshift(newChat);
+      state.activeChatId = newChat.id;
+      saveChats();
+      if (shouldRender) {
+        renderSidebar();
+        renderMessages();
+        toggleSidebar(false);
+      }
+    }
+
+    function selectChat(id) {
+      if (state.isGenerating) return;
+      state.activeChatId = id;
+      renderSidebar();
+      renderMessages();
+      toggleSidebar(false);
+    }
+
+    function deleteChat(e, id) {
+      e.stopPropagation();
+      if (state.isGenerating) return;
+      state.chats = state.chats.filter(c => c.id !== id);
+      if (state.chats.length === 0) {
+        createNewChat(false);
+      } else if (state.activeChatId === id) {
+        state.activeChatId = state.chats[0].id;
+      }
+      saveChats();
+      renderSidebar();
+      renderMessages();
+    }
+
+    function clearAllChats() {
+      if (state.isGenerating) return;
+      state.chats = [];
+      createNewChat(true);
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById("chatHistoryList");
+      list.innerHTML = state.chats.map(chat => {
+        const active = chat.id === state.activeChatId;
+        return `
+          <div onclick="selectChat('${chat.id}')" class="group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-xs transition ${
+            active ? "bg-surface-800 text-white border border-zinc-700/70" : "text-zinc-400 hover:bg-surface-850 hover:text-zinc-200"
+          }">
+            <div class="flex items-center gap-2.5 truncate pr-2">
+              <svg class="w-4 h-4 shrink-0 ${active ? "text-indigo-400" : "text-zinc-500"}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+              <span class="truncate">${escapeHtml(chat.title)}</span>
+            </div>
+            <button onclick="deleteChat(event, '${chat.id}')" class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-zinc-700 text-zinc-400 hover:text-rose-400 transition" title="O'chirish">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMessages() {
+      const chat = getActiveChat();
+      const container = document.getElementById("messagesInner");
+
+      if (!chat || chat.turns.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 sm:py-16 text-center space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              API kalitsiz • Ro'yxatdan o'tishsiz • Bepul
+            </div>
+            <div class="space-y-2 max-w-xl mx-auto">
+              <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Barcha AI modellar bitta oynada</h2>
+              <p class="text-sm text-zinc-400">
+                Gemini 2.5, DeepSeek R1, Llama 3.3 va Qwen 3 modellaridan birini tanlang yoki ularni yonma-yon solishtiring.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left max-w-2xl mx-auto pt-2">
+              ${STARTER_PROMPTS.map((item, idx) => `
+                <button data-starter-idx="${idx}" onclick="triggerStarter(this)" class="p-4 rounded-2xl bg-surface-900 hover:bg-surface-850 border border-zinc-800 hover:border-indigo-500/50 transition group">
+                  <div class="font-medium text-sm text-zinc-100 group-hover:text-indigo-300 transition mb-1">${escapeHtml(item.title)}</div>
+                  <div class="text-xs text-zinc-400 line-clamp-2">${escapeHtml(item.desc)}</div>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = chat.turns.map((turn, tIdx) => {
+        const userHtml = `
+          <div class="flex justify-end">
+            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-indigo-600/20 border border-indigo-500/30 px-4 py-3 text-sm text-zinc-100 whitespace-pre-wrap leading-relaxed">${escapeHtml(turn.user)}</div>
+          </div>
+        `;
+
+        const isCompare = turn.responses.length > 1;
+        const gridClass = isCompare ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "grid grid-cols-1";
+
+        const responsesHtml = `
+          <div class="${gridClass}">
+            ${turn.responses.map((res, rIdx) => {
+              const mInfo = MODELS.find(m => m.id === res.modelId) || { name: res.modelId, badge: "AI", badgeColor: "bg-zinc-700 text-zinc-200" };
+              let bodyHtml = "";
+              if (res.loading) {
+                bodyHtml = `
+                  <div class="flex items-center gap-2.5 py-4 text-xs text-zinc-400">
+                    <span class="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin"></span>
+                    <span>Javob yozilmoqda...</span>
+                  </div>
+                `;
+              } else if (res.error) {
+                bodyHtml = `
+                  <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-xs text-rose-300 leading-relaxed">
+                    Xatolik: ${escapeHtml(res.error)}
+                  </div>
+                `;
+              } else {
+                bodyHtml = `<div class="prose-ai text-sm text-zinc-200">${formatMarkdown(res.text)}</div>`;
+              }
+
+              return `
+                <div class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-zinc-800/80">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${mInfo.badgeColor}">${escapeHtml(mInfo.badge)}</span>
+                        <span class="font-medium text-xs sm:text-sm text-white truncate">${escapeHtml(mInfo.name)}</span>
+                      </div>
+                      ${!res.loading && !res.error ? `
+                        <button onclick="copyText(${tIdx}, ${rIdx}, this)" class="text-[11px] text-zinc-400 hover:text-white px-2 py-1 rounded-lg hover:bg-zinc-800 transition shrink-0">
+                          Nusxa olish
+                        </button>
+                      ` : ""}
+                    </div>
+                    ${bodyHtml}
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
+                    <span>${res.duration ? res.duration + " soniya" : ""}</span>
+                    <span class="font-mono text-[10px]">${escapeHtml(res.modelId)}</span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+        return `<div class="space-y-4">${userHtml}${responsesHtml}</div>`;
+      }).join("");
+
+      const scrollWrap = document.getElementById("messagesContainer");
+      scrollWrap.scrollTop = scrollWrap.scrollHeight;
+    }
+
+    function triggerStarter(btn) {
+      const idx = Number(btn.getAttribute("data-starter-idx"));
+      const item = STARTER_PROMPTS[idx];
+      if (!item) return;
+      const input = document.getElementById("promptInput");
+      input.value = item.prompt;
+      autoResize(input);
+      handleSend(new Event("submit"));
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend(e);
+      }
+    }
+
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 176) + "px";
+    }
+
+    async function handleSend(e) {
+      e.preventDefault();
+      if (state.isGenerating) return;
+
+      const input = document.getElementById("promptInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const chat = getActiveChat();
+      if (chat.turns.length === 0) {
+        chat.title = text.slice(0, 36) + (text.length > 36 ? "..." : "");
+        renderSidebar();
+      }
+
+      input.value = "";
+      input.style.height = "auto";
+
+      // Build conversation history for context
+      const history = [];
+      chat.turns.forEach(t => {
+        history.push({ role: "user", content: t.user });
+        const okRes = t.responses.find(r => r.text && !r.error);
+        if (okRes) {
+          history.push({ role: "assistant", content: okRes.text });
+        }
+      });
+      history.push({ role: "user", content: text });
+
+      const targetIds = state.mode === "compare" ? [state.modelA, state.modelB] : [state.modelA];
+      const turn = {
+        user: text,
+        responses: targetIds.map(id => ({
+          modelId: id,
+          text: "",
+          error: null,
+          loading: true,
+          duration: null
+        }))
+      };
+
+      chat.turns.push(turn);
+      state.isGenerating = true;
+      document.getElementById("sendBtn").disabled = true;
+      renderMessages();
+
+      await Promise.all(
+        turn.responses.map(async (resObj) => {
+          const mInfo = MODELS.find(m => m.id === resObj.modelId) || { id: resObj.modelId, provider: "openrouter" };
+          const startTime = performance.now();
+          try {
+            const resp = await fetch("/.netlify/functions/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                provider: mInfo.provider,
+                model: mInfo.id,
+                messages: history
+              })
+            });
+
+            const rawText = await resp.text();
+            let data;
+            try {
+              data = JSON.parse(rawText);
+            } catch {
+              throw new Error("Server funksiyasi topilmadi. Saytni GitHub orqali Netlify'ga ulaganingizga ishonch hosil qiling.");
+            }
+
+            if (!resp.ok || data.error) {
+              throw new Error(data.error || "So'rov bajarilmadi.");
+            }
+
+            resObj.text = data.reply;
+          } catch (err) {
+            resObj.error = err.message || "Tarmoq xatoligi.";
+          } finally {
+            resObj.loading = false;
+            resObj.duration = ((performance.now() - startTime) / 1000).toFixed(2);
+            saveChats();
+            renderMessages();
+          }
+        })
+      );
+
+      state.isGenerating = false;
+      document.getElementById("sendBtn").disabled = false;
+    }
+
+    function copyText(tIdx, rIdx, btn) {
+      const chat = getActiveChat();
+      const txt = chat?.turns?.[tIdx]?.responses?.[rIdx]?.text || "";
+      navigator.clipboard.writeText(txt);
+      const old = btn.textContent;
+      btn.textContent = "Nusxalandi!";
+      setTimeout(() => (btn.textContent = old), 1500);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatMarkdown(text) {
+      let safe = escapeHtml(text);
+      const codeBlocks = [];
+
+      safe = safe.replace(/```([a-zA-Z0-9_-]*)
+([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        const label = lang || "kod";
+        codeBlocks.push(`
+          <div class="code-block-wrap">
+            <div class="code-block-header">
+              <span>${label}</span>
+              <button onclick="copyCodeBlock(this)" class="text-indigo-400 hover:text-indigo-300">Nusxa</button>
+            </div>
+            <pre><code>${code.trim()}</code></pre>
+          </div>
+        `);
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      safe = safe.replace(/`([^`
+]+)`/g, '<code class="inline-code">$1</code>');
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+      safe = safe.replace(/\*([^*
+]+)\*/g, '<em>$1</em>');
+
+      const paragraphs = safe.split(/
+{2,}/).map(p => {
+        if (p.includes("@@CODEBLOCK_")) return p;
+        return `<p>${p.replace(/
+/g, "<br>")}</p>`;
+      });
+
+      let html = paragraphs.join("");
+      codeBlocks.forEach((block, i) => {
+        html = html.replace(`@@CODEBLOCK_${i}@@`, block);
+      });
+      return html;
+    }
+
+    function copyCodeBlock(btn) {
+      const code = btn.closest(".code-block-wrap").querySelector("code").innerText;
+      navigator.clipboard.writeText(code);
+      btn.textContent = "Nusxalandi!";
+      setTimeout(() => (btn.textContent = "Nusxa"), 1500);
+    }
+
+    init();
+  </script>
+</body>
+</html>
